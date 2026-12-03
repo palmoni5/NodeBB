@@ -27,4 +27,4 @@ jobs:
           CI: '{"host":"127.0.0.1","database":1,"port":6379}'
         run: node app --setup="${SETUP}" --ci="${CI}"
       - name: Reproduce public post activity
-        run: npx mocha test/topics.js --grep 'public post last activity|unread' --reporter spec
+        run: npx mocha test/topics.js --grep 'public post last activity|should mark topic notifications read' --reporter spec
