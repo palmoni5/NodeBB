@@ -1,0 +1,30 @@
+name: Reproduce public post activity
+on:
+  push:
+    branches: [repro/public-post-last-activity]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp install/package.json package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: bahmutov/npm-install@v1
+        with:
+          useLockFile: false
+      - name: Setup isolated test database
+        env:
+          SETUP: '{"url":"http://127.0.0.1:4567/forum","secret":"activity-reproduction","admin:username":"admin","admin:email":"test@example.org","admin:password":"hAN3Eg8W","admin:password:confirm":"hAN3Eg8W","database":"redis","redis:host":"127.0.0.1","redis:port":6379,"redis:password":"","redis:database":0}'
+          CI: '{"host":"127.0.0.1","database":1,"port":6379}'
+        run: node app --setup="${SETUP}" --ci="${CI}"
+      - name: Reproduce public post activity
+        run: npx mocha test/topics.js --grep 'public post last activity' --reporter spec
